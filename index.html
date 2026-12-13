@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mind Reader - The Genie</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 30px;
+            width: 100%;
+            max-width: 600px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+
+        h1 {
+            color: #ffd700;
+            margin-bottom: 20px;
+        }
+
+        #game-area {
+            min-height: 200px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .question-text {
+            font-size: 1.4rem;
+            margin: 20px 0;
+            min-height: 50px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 25px;
+            font-size: 1.1rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+
+        .btn-yes { background-color: #28a745; color: white; }
+        .btn-yes:hover { background-color: #218838; transform: translateY(-2px); }
+        .btn-no { background-color: #dc3545; color: white; }
+        .btn-no:hover { background-color: #c82333; transform: translateY(-2px); }
+        .btn-idk { background-color: #ffc107; color: #333; }
+        .btn-idk:hover { background-color: #e0a800; transform: translateY(-2px); }
+        .btn-restart { background-color: #17a2b8; color: white; padding: 15px 40px; }
+        .btn-restart:hover { background-color: #138496; transform: translateY(-2px); }
+
+        .loading {
+            font-size: 1.5rem;
+            color: #ffd700;
+        }
+
+        input {
+            padding: 10px;
+            font-size: 1rem;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            width: 80%;
+            margin-bottom: 15px;
+        }
+
+        .stats {
+            margin-top: 15px;
+            font-size: 0.9rem;
+            color: #ddd;
+        }
+
+        .tree-log {
+            font-size: 0.8rem;
+            color: #aaa;
+            margin-top: 20px;
+            border-top: 1px solid rgba(255,255,255,0.2);
+            padding-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🧞‍♂️ Mind Reader Genie</h1>
+    <div id="game-area">
+        <div class="loading">Loading Genie's thoughts...</div>
+    </div>
+    <div class="stats" id="stats">Questions Asked: 0</div>
+    <div class="tree-log" id="tree-log">Genie's Memory Database is ready.</div>
+</div>
+
+<script>
+    // A complex, ever-expanding database of characters.
+    let characterDatabase = [
+        { name: "Spider-Man", questions: { isReal: false, isHuman: true, hasSuperpowers: true, isMale: true, wearsCape: false, fromMovies: true, isHero: true, flies: false, shootsWebs: true } },
+        { name: "Batman", questions: { isReal: false, isHuman: true, hasSuperpowers: false, isMale: true, wearsCape: true, fromMovies: true, isHero: true, flies: false, shootsWebs: false } },
+        { name: "Albert Einstein", questions: { isReal: true, isHuman: true, hasSuperpowers: false, isMale: true, wearsCape: false, fromMovies: false, isHero: false, flies: false, shootsWebs: false } },
+        { name: "Pikachu", questions: { isReal: false, isHuman: false, hasSuperpowers: true, isMale: false, wearsCape: false, fromMovies: true, isHero: true, flies: false, shootsWebs: false } },
+        { name: "Superman", questions: { isReal: false, isHuman: true, hasSuperpowers: true, isMale: true, wearsCape: true, fromMovies: true, isHero: true, flies: true, shootsWebs: false } },
+        { name: "Sherlock Holmes", questions: { isReal: false, isHuman: true, hasSuperpowers: false, isMale: true, wearsCape: false, fromMovies: true, isHero: true, flies: false, shootsWebs: false } },
+        { name: "Yoda", questions: { isReal: false, isHuman: false, hasSuperpowers: true, isMale: true, wearsCape: false, fromMovies: true, isHero: true, flies: false, shootsWebs: false } },
+        { name: "The Grinch", questions: { isReal: false, isHuman: false, hasSuperpowers: false, isMale: true, wearsCape: false, fromMovies: true, isHero: false, flies: false, shootsWebs: false } },
+        { name: "Taylor Swift", questions: { isReal: true, isHuman: true, hasSuperpowers: false, isMale: false, wearsCape: false, fromMovies: false, isHero: false, flies: false, shootsWebs: false } },
+        { name: "Mickey Mouse", questions: { isReal: false, isHuman: false, hasSuperpowers: false, isMale: true, wearsCape: false, fromMovies: true, isHero: true, flies: false, shootsWebs: false } }
+    ];
+
+    // The comprehensive list of questions the Genie asks
+    const questionRegistry = [
+        { key: "isReal", text: "Does your character actually exist in real life?" },
+        { key: "isHuman", text: "Is your character human?" },
+        { key: "fromMovies", text: "Is your character from a movie, TV show, or video game?" },
+        { key: "isMale", text: "Is your character typically male?" },
+        { key: "isHero", text: "Is your character considered a hero or a protagonist?" },
+        { key: "hasSuperpowers", text: "Does your character possess magical or superhuman abilities?" },
+        { key: "wearsCape", text: "Does your character wear a cape?" },
+        { key: "flies", text: "Can your character fly on their own?" },
+        { key: "shootsWebs", text: "Does your character shoot webs?" },
+        { key: "hasBeard", text: "Does your character have a beard?" },
+        { key: "isAnimated", text: "Is your character animated or a cartoon?" },
+        { key: "isFictionalBeing", text: "Is your character a fantasy creature (e.g., alien, elf, vampire)?" }
+    ];
+
+    let currentQuestions = [];
+    let state = {
+        asked: [],
+        answers: {}
+    };
+
+    function initGame() {
+        state.asked = [];
+        state.answers = {};
+        currentQuestions = [...questionRegistry];
+        document.getElementById('tree-log').innerText = "Genie's Memory Database is ready.";
+        askNextQuestion();
+    }
+
+    function askNextQuestion() {
+        // Filter out questions already asked or questions that have been deduced already
+        let availableQuestions = currentQuestions.filter(q => !state.asked.includes(q.key));
+
+        // If all questions exhausted, guess
+        if (availableQuestions.length === 0 || state.asked.length >= 25) {
+            guessCharacter();
+            return;
+        }
+
+        // Pick a question randomly for variety, or calculate best split if desired
+        let randomIndex = Math.floor(Math.random() * availableQuestions.length);
+        let q = availableQuestions[randomIndex];
+
+        document.getElementById('stats').innerText = `Questions Asked: ${state.asked.length}`;
+        document.getElementById('game-area').innerHTML = `
+            <div class="question-text">"${q.text}"</div>
+            <div class="btn-group">
+                <button class="btn-yes" onclick="registerAnswer('${q.key}', 'yes')">Yes</button>
+                <button class="btn-no" onclick="registerAnswer('${q.key}', 'no')">No</button>
+                <button class="btn-idk" onclick="registerAnswer('${q.key}', 'idk')">Don't Know</button>
+            </div>
+        `;
+    }
+
+    function registerAnswer(key, answer) {
+        state.asked.push(key);
+        if (answer !== 'idk') {
+            state.answers[key] = (answer === 'yes');
+        }
+        askNextQuestion();
+    }
+
+    function guessCharacter() {
+        let bestMatch = null;
+        let highestMatches = -1;
+
+        // Scoring: count how many attributes align with the user's answers
+        characterDatabase.forEach(char => {
+            let matchCount = 0;
+            Object.keys(state.answers).forEach(key => {
+                if (char.questions[key] === state.answers[key]) {
+                    matchCount++;
+                }
+            });
+
+            if (matchCount > highestMatches) {
+                highestMatches = matchCount;
+                bestMatch = char;
+            }
+        });
+
+        document.getElementById('game-area').innerHTML = `
+            <div class="question-text" style="font-size: 1.8rem;">I think your character is...</div>
+            <div class="question-text" style="font-size: 2.2rem; color: #ffd700; font-weight: bold;">${bestMatch ? bestMatch.name : "Hmm..."}</div>
+            <div class="question-text" style="font-size: 1.2rem;">Was I right?</div>
+            <div class="btn-group">
+                <button class="btn-yes" onclick="winGame()">Yes!</button>
+                <button class="btn-no" onclick="loseGame()">No, you lost.</button>
+            </div>
+        `;
+    }
+
+    function winGame() {
+        document.getElementById('game-area').innerHTML = `
+            <div class="question-text" style="font-size: 2rem;">Haha! I am the ultimate Genie! 🧞‍♂️</div>
+            <button class="btn-restart" onclick="initGame()">Play Again</button>
+        `;
+    }
+
+    function loseGame() {
+        document.getElementById('game-area').innerHTML = `
+            <div class="question-text" style="font-size: 1.5rem;">Impressive! You defeated me. Please teach me, who were you thinking of?</div>
+            <input type="text" id="new-char-name" placeholder="Character Name...">
+            <div class="question-text" style="font-size: 1.1rem; margin-top: 10px;">Give me one specific trait about them to remember:</div>
+            <input type="text" id="new-char-trait" placeholder="e.g., They are a wizard">
+            <button class="btn-restart" onclick="learnCharacter()">Teach Genie</button>
+        `;
+    }
+
+    function learnCharacter() {
+        let name = document.getElementById('new-char-name').value.trim();
+        let trait = document.getElementById('new-char-trait').value.trim();
+
+        if (name) {
+            let newChar = {
+                name: name,
+                questions: { ...state.answers } // Learn all the answers the user gave so far
+            };
+            characterDatabase.push(newChar);
+            document.getElementById('tree-log').innerText = `I learned ${name}! Added to my brain.`;
+            
+            document.getElementById('game-area').innerHTML = `
+                <div class="question-text" style="font-size: 1.8rem;">Thank you! I will remember ${name} for next time.</div>
+                <button class="btn-restart" onclick="initGame()">Play Again</button>
+            `;
+        } else {
+            alert("Please enter a character name!");
+        }
+    }
+
+    // Start Game on Load
+    window.onload = initGame;
+</script>
+
+</body>
+</html>
